@@ -1,0 +1,248 @@
+﻿@page "/"
+
+<PageTitle>Smart Garden</PageTitle>
+
+<div class="container-fluid p-4" style="background-color: #f5f5f0; min-height: 100vh;">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="mb-0">
+                        <span style="color: #8bc34a;">● ● ●</span>
+                        Smart Garden Watering Scheduler
+                    </h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="text-center mb-3">Garden Zones</h5>
+                    
+                    @foreach (var zone in gardenZones)
+                    {
+                        <div class="garden-zone @(selectedZone == zone ? "active" : "")" 
+                             @onclick="() => SelectZone(zone)"
+                             style="cursor: pointer; margin: 15px 0; padding: 15px; background: #f0f8e8; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 2.5rem;">@zone.Icon</div>
+                            <small>@zone.Name</small>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card shadow-sm" style="background: #f0f8e8;">
+                <div class="card-body">
+                    <h6>Adaptive Watering</h6>
+                    <div class="d-flex align-items-center mt-3">
+                        <div style="font-size: 2.5rem;">💧</div>
+                        <div class="ms-3">
+                            <strong>No irrigation needed</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <button class="btn btn-outline-secondary" @onclick="PreviousMonth">&lt;</button>
+                        <h3 class="mb-0">@currentMonth.ToString("MMMM yyyy")</h3>
+                        <button class="btn btn-outline-secondary" @onclick="NextMonth">&gt;</button>
+                    </div>
+
+                    <div class="calendar-grid">
+                        @foreach (var day in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+                        {
+                            <div class="calendar-header">@day</div>
+                        }
+
+                        @for (int i = 0; i < GetStartDayOffset(); i++)
+                        {
+                            <div class="calendar-day empty"></div>
+                        }
+
+                        @for (int day = 1; day <= GetDaysInMonth(); day++)
+                        {
+                            var currentDay = day;
+                            var date = new DateTime(currentMonth.Year, currentMonth.Month, currentDay);
+                            var shouldWater = ShouldWaterOnDate(date);
+                            
+                            <div class="calendar-day @(shouldWater ? "watering-day" : "")">
+                                <div class="day-number">@currentDay</div>
+                                @if (shouldWater)
+                                {
+                                    <div class="day-icon">🌱</div>
+                                    <div class="watering-badge">Watering</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5>Weather</h5>
+                    <div class="text-center my-4">
+                        <div style="font-size: 4rem;">☀️</div>
+                        <h2 class="mb-0">68°</h2>
+                        <p class="text-muted">Partly cloudy</p>
+                        <div style="color: #8bc34a; font-size: 1.5rem;">72% Humidity</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm" style="background: #e3f2fd;">
+                <div class="card-body">
+                    <h6>Rain</h6>
+                    <div class="text-center my-3">
+                        <div style="font-size: 3rem; color: #64b5f6;">💧</div>
+                        <h3 class="mb-0">0.12 in</h3>
+                        <small class="text-muted">Last 24 hours</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .garden-zone {
+        transition: all 0.3s;
+    }
+    
+    .garden-zone:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .garden-zone.active {
+        background: #8bc34a !important;
+        color: white;
+    }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+    }
+
+    .calendar-header {
+        font-weight: bold;
+        text-align: center;
+        padding: 10px;
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .calendar-day {
+        aspect-ratio: 1;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 8px;
+        background: #fafaf5;
+        position: relative;
+        min-height: 80px;
+    }
+
+    .calendar-day.empty {
+        background: transparent;
+        border: none;
+    }
+
+    .calendar-day.watering-day {
+        background: #f0f8e8;
+        border-color: #8bc34a;
+    }
+
+    .day-number {
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+
+    .day-icon {
+        font-size: 1.5rem;
+        text-align: center;
+        margin: 5px 0;
+    }
+
+    .watering-badge {
+        position: absolute;
+        bottom: 5px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #8bc34a;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.65rem;
+        font-weight: bold;
+    }
+
+    .card {
+        border: none;
+        border-radius: 12px;
+    }
+</style>
+
+@code {
+    private DateTime currentMonth = new DateTime(2024, 5, 1);
+    private List<GardenZone> gardenZones = new();
+    private GardenZone selectedZone;
+
+    protected override void OnInitialized()
+    {
+        gardenZones = new List<GardenZone>
+        {
+            new GardenZone { Name = "Front Yard", Icon = "🌱" },
+            new GardenZone { Name = "Vegetable Garden", Icon = "🥬" },
+            new GardenZone { Name = "Back Yard", Icon = "🌿" }
+        };
+        selectedZone = gardenZones[0];
+    }
+
+    private void SelectZone(GardenZone zone)
+    {
+        selectedZone = zone;
+    }
+
+    private void PreviousMonth()
+    {
+        currentMonth = currentMonth.AddMonths(-1);
+    }
+
+    private void NextMonth()
+    {
+        currentMonth = currentMonth.AddMonths(1);
+    }
+
+    private int GetStartDayOffset()
+    {
+        var firstDay = new DateTime(currentMonth.Year, currentMonth.Month, 1);
+        return (int)firstDay.DayOfWeek;
+    }
+
+    private int GetDaysInMonth()
+    {
+        return DateTime.DaysInMonth(currentMonth.Year, currentMonth.Month);
+    }
+
+    private bool ShouldWaterOnDate(DateTime date)
+    {
+        return date.Day % 3 == 1;
+    }
+
+    public class GardenZone
+    {
+        public string Name { get; set; }
+        public string Icon { get; set; }
+    }
+}
